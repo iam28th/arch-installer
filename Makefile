@@ -1,4 +1,4 @@
-.PHONY: install-hooks
+.PHONY: install-hooks lint test
 
 install-hooks:
 	@set -e; \
@@ -10,3 +10,16 @@ install-hooks:
 			target="$$dir/$${name%.sh}"; \
 			[ "$$script" -ef "$$target" ] || ln -sT "$(CURDIR)/$$script" "$$target"; \
 		done
+
+lint:
+	ansible-playbook -i localhost, --syntax-check playbooks/livecd.yaml
+
+# requires python-pytest
+test:
+	python3 -B -m pytest -q tests
+
+# requires qemu-system-x86_64, edk2-ovmf and python-pexpect
+.PHONY: test-qemu
+test-qemu: export ISO ?= $(lastword $(wildcard iso/archlinux-????.??.??-x86_64.iso))
+test-qemu:
+	python3 tests/qemu/qemu_install_dry_run.py

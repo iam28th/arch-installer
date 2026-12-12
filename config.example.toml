@@ -1,0 +1,36 @@
+[disk]
+# installation erases the entire disk
+# examples: /dev/sda, /dev/nvme0n1, /dev/disk/by-id/wwn-0x5000c50012345678
+device = "/dev/CHANGE_ME"
+
+boot_size_mib = 1024  # size suggested in arch-wiki installation guide
+
+# swap partition size; zero for no swap partition (default)
+swap_size_mib = 0
+
+# remaining space is used for root partition
+
+[system]
+hostname = "VARNX"
+timezone = "Europe/Moscow"
+
+# generated locales
+default_locale = "en_US.UTF-8"
+additional_locales = []
+
+[user]
+name = "iam28th"
+
+# required for both accounts; run `openssl passwd -6` separately for each
+# paste the full output between the quotes
+# "$6$I6u5sFJC9c.p6V7N$q4Vnjabr252DObonBe4ePndFOh0O8l9hSHgRCWawUNCz9u7lWzAST9TPXm7i7AJT1Jhr7UZk/wtc2KAk/Ew9Q/"
+password_hash = "CHANGE_ME"
+
+[root]
+password_hash = "CHANGE_ME"
+
+[dotfiles]
+repository = "https://github.com/iam28th/dotfiles.git"
+destination = "~/dotfiles"
+# runs as the new user from the repository root
+install_command = "./install.sh"
