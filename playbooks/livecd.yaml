@@ -18,23 +18,30 @@
     - name: Validate machine settings
       ansible.builtin.import_tasks: validate.yaml
 
-    - name: Inspect the target disk and calculate partition sizes
+    - name: Select disk preparation mode
+      ansible.builtin.set_fact:
+        disk_mode: "{{ '--dry-run' if ansible_check_mode else '--apply' }}"
+
+    - name: Prepare the target disk
       ansible.builtin.command:
+        chdir: "{{ playbook_dir }}/.."
         argv:
           - python3
-          - "{{ playbook_dir }}/../scripts/preview_disk.py"
+          - -m
+          - scripts.prepare_disk
+          - "{{ disk_mode }}"
           - "{{ config.disk.device }}"
           - "{{ config.disk.boot_size_mib }}"
           - "{{ config.disk.swap_size_mib }}"
-      register: disk_preview
-      changed_when: false
+      register: disk_result
+      changed_when: disk_mode == '--apply'
       check_mode: false
 
     - name: Preview installation settings
       ansible.builtin.debug:
         msg:
           - "Hostname {{ config.system.hostname }}"
-          - "{{ disk_preview.stdout_lines }}"
+          - "{{ disk_result.stdout_lines }}"
           - "Packages for pacman {{ packages.pacman | length }}, yay {{ packages.yay | length }}"
 
     - name: Stop after the preview in check mode

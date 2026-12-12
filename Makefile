@@ -1,3 +1,5 @@
+SHELL := /bin/bash
+
 .PHONY: install-hooks lint test
 
 install-hooks:
@@ -22,4 +24,4 @@ test:
 .PHONY: test-qemu
 test-qemu: export ISO ?= $(lastword $(wildcard iso/archlinux-????.??.??-x86_64.iso))
 test-qemu:
-	python3 tests/qemu/qemu_install_dry_run.py
+	@set -o pipefail; python3 -u tests/qemu/qemu_install_dry_run.py 2>&1 | tee lastTestQemu.log

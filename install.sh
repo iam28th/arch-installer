@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+readonly SCRIPT_NAME="$0"
+
 # cd next to install script
-cd -- "$(dirname -- "$0")"
+cd -- "$(dirname -- "$SCRIPT_NAME")"
 
 usage() {
-    echo 'Usage: ./install [--dry-run]' >&2
+    echo "Usage: $SCRIPT_NAME [--dry-run]" >&2
     exit 1
 }
 
-options=$(getopt --name "$0" --options '' --longoptions dry-run -- "$@") || usage
+options=$(getopt --name "$SCRIPT_NAME" --options '' --longoptions dry-run -- "$@") || usage
 eval set -- "$options"
 ansible_args=()
 if [[ $1 == --dry-run ]]; then
@@ -19,15 +21,16 @@ fi
 [[ $# == 1 && $1 == -- ]] || usage
 
 if [[ ! -f config.toml ]]; then
-    echo 'Copy config.example.toml to config.toml and edit it before running ./install.' >&2
+    echo "Copy config.example.toml to config.toml and edit it before running $SCRIPT_NAME." >&2
+    exit 1
+fi
+
+if [[ $EUID != 0 ]]; then
+    echo "Run $SCRIPT_NAME as root." >&2
     exit 1
 fi
 
 if ! pacman -Qq ansible >/dev/null 2>&1; then
-    if [[ $EUID != 0 ]]; then
-        echo 'Run ./install as root.' >&2
-        exit 1
-    fi
     if [[ ! -d /run/archiso ]]; then
         echo 'This is not an Arch Linux live environment. Boot from the Arch Linux live ISO.' >&2
         exit 1

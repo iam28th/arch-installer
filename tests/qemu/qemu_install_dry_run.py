@@ -1,5 +1,5 @@
-# verify that ./install --dry-run exits successfully in a uefi guest and identifies the 32 gib nvme disk
-# check the proposed gpt layout for a 1024 mib fat32 efi partition and a 31742 mib ext4 root
+# verify that ./install.sh --dry-run exits successfully in a uefi guest and identifies the 32 gib nvme disk
+# verify that the live system creates the proposed gpt layout without swap
 
 import os
 import sys
@@ -17,7 +17,7 @@ def run(iso, work):
     :param iso: path to the arch linux installation image
     :param work: temporary host directory for the config, installer archive and disk images
     """
-    # todo: cover bios with a sata disk and a nonzero swap partition
+    # todo: cover bios with a sata disk
     device = "/dev/nvme0n1"
     config = Path("config.example.toml").read_text()
     config = config.replace("/dev/CHANGE_ME", device)
@@ -27,7 +27,7 @@ def run(iso, work):
     # make a snapshot of the installer
     with tarfile.open(work / "installer.tar", "w") as archive:
         for path in [
-            "install",
+            "install.sh",
             "packages.toml",
             *Path("playbooks").glob("*.yaml"),
             *Path("scripts").glob("*.py"),
