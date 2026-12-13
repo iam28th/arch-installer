@@ -47,3 +47,7 @@
     - name: Stop after the preview in check mode
       ansible.builtin.meta: end_play
       when: ansible_check_mode
+
+    - name: Install the base Arch Linux system
+      # -K initializes a fresh pacman keyring in the target system
+      ansible.builtin.command: pacstrap -K /mnt base linux linux-firmware
