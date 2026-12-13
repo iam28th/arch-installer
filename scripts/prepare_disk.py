@@ -4,7 +4,12 @@ import argparse
 import sys
 from pathlib import Path
 
-from scripts.disk_utils import make_disk_markup, partition_disk, read_disk_markup
+from scripts.disk_utils import (
+    format_partitions,
+    make_disk_markup,
+    partition_disk,
+    read_disk_markup,
+)
 
 
 def main() -> None:
@@ -28,6 +33,7 @@ def main() -> None:
     print(desired)
     if args.apply:
         partition_disk(desired)
+        format_partitions(desired)
 
 
 if __name__ == "__main__":

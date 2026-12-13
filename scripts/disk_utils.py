@@ -217,3 +217,18 @@ def partition_disk(markup: DiskMarkup) -> None:
     verify_partitions(
         actual.partitions, markup.partitions, check_filesystem=False, check_mount_point=False
     )
+
+
+def format_partitions(markup: DiskMarkup) -> None:
+    """format the verified partitions and check the filesystems reported by lsblk"""
+    # force fat32 because mkfs.fat may select a smaller fat variant automatically
+    commands = {"FAT32": ["mkfs.fat", "-F", "32"], "ext4": ["mkfs.ext4"]}
+    for part in markup.partitions:
+        subprocess.run([*commands[part.filesystem], part.name], check=True)
+
+    # wait for udev to refresh the filesystem metadata used by lsblk
+    subprocess.run(["udevadm", "settle"], check=True)
+    actual = read_disk_markup(markup.device)
+    verify_partitions(
+        actual.partitions, markup.partitions, check_filesystem=True, check_mount_point=False
+    )

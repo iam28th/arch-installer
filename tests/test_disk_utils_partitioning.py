@@ -1,10 +1,13 @@
-# test sfdisk input generation and partition table verification against the desired disk markup
+# test sfdisk input generation and partition and filesystem verification against the desired disk markup
 
+import subprocess
 from dataclasses import replace
+from unittest.mock import call, patch
 
 import pytest
 
 from scripts.disk_utils import (
+    format_partitions,
     make_disk_markup,
     markup_to_sfdisk_script,
     read_disk_markup,
@@ -70,3 +73,32 @@ def test_optional_checks(markup: DiskMarkup) -> None:
     verify_partitions(wrong_fs, expected, check_filesystem=False, check_mount_point=True)
     with pytest.raises(ValueError, match="Unexpected filesystem"):
         verify_partitions(wrong_fs, expected, check_filesystem=True, check_mount_point=False)
+
+
+def test_format_partitions(markup: DiskMarkup, written_disk: dict) -> None:
+    """format each device according to its filesystem and verify the result"""
+    root, efi = written_disk["children"]
+    efi.update(fstype="vfat", fsver="FAT32")
+    root.update(fstype="ext4")
+
+    # delegate lsblk to the fixture and intercept all writes
+    lsblk_run = subprocess.run
+
+    def run(args: list[str], **kwargs) -> subprocess.CompletedProcess:
+        """return the simulated disk only for lsblk"""
+        if args[0] == "lsblk":
+            return lsblk_run(args, **kwargs)
+        return subprocess.CompletedProcess(args, 0)
+
+    with patch("subprocess.run", side_effect=run) as commands:
+        format_partitions(markup)
+        assert commands.call_args_list[:3] == [
+            call(["mkfs.fat", "-F", "32", "/dev/sda1"], check=True),
+            call(["mkfs.ext4", "/dev/sda2"], check=True),
+            call(["udevadm", "settle"], check=True),
+        ]
+
+        # check case when mkfs.ext4 reports success but lsblk still sees no filesystem on /dev/sda2
+        root.update(fstype=None)
+        with pytest.raises(ValueError, match="Unexpected filesystem for /dev/sda2"):
+            format_partitions(markup)
