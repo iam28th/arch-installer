@@ -1,5 +1,5 @@
-# verify that ./install.sh --dry-run exits successfully in a uefi guest and identifies the 32 gib nvme disk
-# verify that the live system creates the proposed gpt layout without swap
+# verify that a dry run leaves the virtual nvme disk blank in a uefi guest
+# run the installer and check the gpt layout, fat32 efi partition and ext4 root partition
 
 import os
 import sys
@@ -90,7 +90,8 @@ def run(iso, work):
         remaining = max(0, 240 - (monotonic() - start))
         vm.expect_exact("GUEST_READY", timeout=remaining)
         print(f"Guest ready after {monotonic() - start:.1f}s", flush=True)
-        vm.expect(r"INSTALL_EXIT=(\d+)", timeout=180)
+        # wait for the full line so a trailing carriage return cannot let the prompt overwrite it
+        vm.expect(r"INSTALL_EXIT=(\d+)\r*\n", timeout=180)
         if vm.match.group(1) != "0":
             sys.exit("Installer failed")
         expected = [

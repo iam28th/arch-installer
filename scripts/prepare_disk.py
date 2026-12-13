@@ -7,6 +7,7 @@ from pathlib import Path
 from scripts.disk_utils import (
     format_partitions,
     make_disk_markup,
+    mount_partitions,
     partition_disk,
     read_disk_markup,
 )
@@ -34,6 +35,7 @@ def main() -> None:
     if args.apply:
         partition_disk(desired)
         format_partitions(desired)
+        mount_partitions(desired)
 
 
 if __name__ == "__main__":

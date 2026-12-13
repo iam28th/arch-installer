@@ -24,4 +24,4 @@ test:
 .PHONY: test-qemu
 test-qemu: export ISO ?= $(lastword $(wildcard iso/archlinux-????.??.??-x86_64.iso))
 test-qemu:
-	@set -o pipefail; python3 -u tests/qemu/qemu_install_dry_run.py 2>&1 | tee lastTestQemu.log
+	@set -o pipefail; python3 -u tests/qemu/qemu_install.py 2>&1 | tee lastTestQemu.log

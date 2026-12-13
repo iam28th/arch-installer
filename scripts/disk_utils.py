@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -231,4 +232,22 @@ def format_partitions(markup: DiskMarkup) -> None:
     actual = read_disk_markup(markup.device)
     verify_partitions(
         actual.partitions, markup.partitions, check_filesystem=True, check_mount_point=False
+    )
+
+
+def mount_partitions(markup: DiskMarkup) -> None:
+    """mount the target system under /mnt and verify its live environment paths"""
+    expected = []
+    # mount parents first so --mkdir creates child directories on the target filesystem
+    for part in sorted(markup.partitions, key=lambda part: part.mount_point or ""):
+        if part.mount_point is None:
+            expected.append(part)
+            continue
+        target = Path("/mnt") / Path(part.mount_point).relative_to("/")
+        subprocess.run(["mount", "--mkdir", part.name, str(target)], check=True)
+        expected.append(replace(part, mount_point=str(target)))
+
+    actual = read_disk_markup(markup.device)
+    verify_partitions(
+        actual.partitions, expected, check_filesystem=True, check_mount_point=True
     )

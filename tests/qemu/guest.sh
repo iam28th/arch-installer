@@ -38,16 +38,18 @@ readonly efi_bytes=$((1024 * mib))
 readonly root_bytes=$((disk_bytes - reserved_bytes - efi_bytes))
 
 check_layout() {
-    # wait for udev to process partition changes before reading sizes and type ids
+    # wait for udev to process partition changes before reading filesystem metadata
     udevadm settle
     [[ $(lsblk -dnro PTTYPE "$disk") == gpt ]]
-    lsblk -bnro TYPE,SIZE,PARTTYPE "$disk" | awk '$1 == "part" {print $2, tolower($3)}' > actual
+    # lsblk reports fat variants as vfat with the specific variant in fsver
+    lsblk -bnro TYPE,SIZE,PARTTYPE,FSTYPE,MOUNTPOINT,FSVER "$disk" |
+        awk '$1 == "part" {print $2, tolower($3), ($4 == "vfat" ? $6 : $4), $5}' > actual
     diff -u - actual
 }
 
 ./install.sh
 check_layout <<EOF_LAYOUT
-$efi_bytes $efi_type
-$root_bytes $linux_type
+$efi_bytes $efi_type FAT32 /mnt/boot/efi
+$root_bytes $linux_type ext4 /mnt
 EOF_LAYOUT
 exit 0
