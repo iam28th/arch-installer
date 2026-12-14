@@ -129,10 +129,14 @@ def run(iso: str, work: Path) -> None:
                 sys.exit(f"Missing installer output: {line}")
 
     print("Booting the installed disk without the ISO")
-    with boot_vm(args) as vm:  # note: only args, no 'live_media'
+    os.environ["TMPDIR"] = str(work.resolve())
+    # note: only args, no 'live_media'; use -snapshot to avoid modifying the disk during with boot
+    with boot_vm(args + ["-snapshot"]) as vm:
         vm.logfile_read = sys.stdout
         vm.expect_exact("login:", timeout=120)
         print("\nInstalled system reached the login prompt")
+
+    (work / "disk.raw").replace("tests/qemu/arch.raw")
 
 
 if __name__ == "__main__":

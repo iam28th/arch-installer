@@ -1,3 +1,7 @@
 /config.toml
 *.log
 *.raw
+__pycache__/
+
+# modification time records the last successful import of arch.raw into podman
+/tests/qemu/.imported

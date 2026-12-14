@@ -1,0 +1,8 @@
+---
+# run the smoke test in a disposable container from the installed system
+scenario:
+  test_sequence:
+    - verify
+provisioner:
+  playbooks:
+    verify: verify.yaml

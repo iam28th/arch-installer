@@ -1,0 +1,23 @@
+---
+# check the packages installed by pacstrap in the exported root filesystem
+- name: Verify the installed Arch Linux image
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Query the installed base packages
+      ansible.builtin.command:
+        argv:
+          - podman
+          - run
+          - --rm
+          - --pull=never
+          - "{{ lookup('ansible.builtin.env', 'ARCH_IMAGE') }}"
+          - pacman
+          - -Q
+          - base
+          - linux
+          - linux-firmware
+          - grub
+          - efibootmgr
+      changed_when: false

@@ -18,10 +18,47 @@ lint:
 
 # requires python-pytest
 test:
-	python3 -B -m pytest -q tests
+	python3 -m pytest -q tests
 
 # requires qemu-system-x86_64, edk2-ovmf and python-pexpect
+# saves the bootable disk as tests/qemu/arch.raw
 .PHONY: test-qemu
 test-qemu: export ISO ?= $(lastword $(wildcard iso/archlinux-????.??.??-x86_64.iso))
 test-qemu:
 	@set -o pipefail; python3 -u tests/qemu/qemu_install.py 2>&1 | tee lastTestQemu.log
+
+.PHONY: podman-import-image podman-raw test-molecule
+podman-import-image podman-raw test-molecule: export ARCH_IMAGE := localhost/arch-ansible:latest
+
+# requires podman and guestfish from libguestfs; reuse the last successful qemu installation
+# guestfish sees the first disk as /dev/sda; mount only the root partition
+# exclude the serial login enabled solely for the qemu boot check
+podman-import-image:
+	@if [[ ! -s tests/qemu/arch.raw ]]; then \
+		echo 'Missing installation image. Run `make test-qemu` once.' >&2; \
+		exit 1; \
+	fi
+	@if [[ ! -e tests/qemu/.imported ]]; then \
+		echo "First import of arch.raw as $$ARCH_IMAGE"; \
+	elif [[ tests/qemu/arch.raw -nt tests/qemu/.imported ]]; then \
+		echo "Newer arch.raw detected. Updating $$ARCH_IMAGE"; \
+	elif podman image exists "$$ARCH_IMAGE"; then \
+		echo "Reusing cached Podman image $$ARCH_IMAGE"; \
+		exit 0; \
+	else \
+		echo "Podman image $$ARCH_IMAGE is missing. Importing arch.raw"; \
+	fi; \
+	set -o pipefail; \
+	guestfish --ro --format=raw -a tests/qemu/arch.raw -m /dev/sda2 \
+		tar-out / - numericowner:true xattrs:true \
+		excludes:./etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service \
+		| podman import - "$$ARCH_IMAGE" && touch tests/qemu/.imported
+
+# exit bash to discard the container and its changes
+podman-raw: podman-import-image
+	@podman run --rm -it --pull=never "$$ARCH_IMAGE" /bin/bash
+
+# molecule defaults to the shorter file extension for scenario discovery
+test-molecule: export MOLECULE_GLOB := molecule/*/molecule.yaml
+test-molecule: podman-import-image
+	@molecule test
