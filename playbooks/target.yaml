@@ -1,0 +1,31 @@
+---
+# configure the installed system using its local ansible-core
+- name: Configure the installed Arch Linux system
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  pre_tasks:
+    - name: Read machine settings
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            import json, sys, tomllib
+
+            with open(sys.argv[1], "rb") as config:
+                print(json.dumps(tomllib.load(config)))
+          # ARCH_INSTALLER_CONFIG specifies the configuration file path
+          # if unset, config.toml in the repository root is used
+          - "{{ lookup('ansible.builtin.env', 'ARCH_INSTALLER_CONFIG', default=playbook_dir ~ '/../config.toml') }}"
+      register: machine_settings
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+  vars:
+    config: "{{ machine_settings.stdout | ansible.builtin.from_json }}"
+
+  roles:
+    - ../roles/timezone

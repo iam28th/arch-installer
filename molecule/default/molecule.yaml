@@ -1,8 +1,15 @@
 ---
-# run the smoke test in a disposable container from the installed system
+# configure and verify a disposable container from the installed system
 scenario:
   test_sequence:
+    - create
+    - converge
+    - idempotence
     - verify
+    - destroy
 provisioner:
   playbooks:
+    create: create.yaml
+    converge: converge.yaml
     verify: verify.yaml
+    destroy: destroy.yaml

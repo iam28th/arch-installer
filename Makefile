@@ -56,7 +56,7 @@ podman-import-image:
 
 # exit bash to discard the container and its changes
 podman-raw: podman-import-image
-	@podman run --rm -it --pull=never "$$ARCH_IMAGE" /bin/bash
+	@podman run --rm -it --pull=never --volume "$(CURDIR):/root/installer:ro" "$$ARCH_IMAGE" /bin/bash
 
 # molecule defaults to the shorter file extension for scenario discovery
 test-molecule: export MOLECULE_GLOB := molecule/*/molecule.yaml

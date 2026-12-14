@@ -1,0 +1,23 @@
+# dummy device and credentials for disposable containers
+[disk]
+device = "/dev/molecule-test"
+boot_size_mib = 512
+swap_size_mib = 0
+
+[system]
+hostname = "arch-test"
+timezone = "Europe/Moscow"
+default_locale = "en_US.UTF-8"
+additional_locales = []
+
+[user]
+name = "testuser"
+password_hash = '$6$testuser$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+[root]
+password_hash = '$6$testroot$bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+
+[dotfiles]
+repository = "https://example.invalid/dotfiles.git"
+destination = "~/dotfiles"
+install_command = "true"

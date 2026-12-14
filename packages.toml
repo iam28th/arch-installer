@@ -1,5 +1,5 @@
-# Installed separately during bootstrap: base, base-devel, git, linux,
-# linux-firmware, grub, efibootmgr (UEFI only), networkmanager and yay.
+# installed separately during bootstrap: ansible-core, base, base-devel, git, linux,
+# linux-firmware, grub, efibootmgr (UEFI only), networkmanager and yay
 [packages]
 pacman = [
     "alacritty",

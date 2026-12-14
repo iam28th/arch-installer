@@ -1,0 +1,23 @@
+---
+# run the target playbook with the container's own ansible-core
+- name: Configure the installed Arch Linux system
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Apply the target playbook inside the container
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - --workdir
+          - /root/installer
+          - ansible-playbook
+          - -i
+          - localhost,
+          - playbooks/target.yaml
+      register: target_run
+      # the last line is the recap for localhost, the target playbook's only host
+      changed_when: "'changed=0' not in target_run.stdout_lines[-1]"
