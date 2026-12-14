@@ -6,7 +6,9 @@
 exec >/dev/ttyS0 2>&1
 
 set -eo pipefail
-trap 'echo "INSTALL_EXIT=$?"' EXIT
+
+# to run on script exit (kinda like std::atexit())
+trap 'echo "INSTALL_EXIT=$?"; systemctl poweroff' EXIT
 
 # notify the script that we started
 echo GUEST_READY
@@ -52,4 +54,15 @@ check_layout <<EOF_LAYOUT
 $efi_bytes $efi_type FAT32 /mnt/boot/efi
 $root_bytes $linux_type ext4 /mnt
 EOF_LAYOUT
+
+# query the target package database instead of the live iso's
+pacman --root /mnt -Q base linux linux-firmware grub
+
+# compare the target mount paths and uuids with the filesystems on the virtual disk
+awk '$1 ~ /^UUID=/ {print $1, $2}' /mnt/etc/fstab | sort > actual
+printf 'UUID=%s /\nUUID=%s /boot/efi\n' \
+    "$(lsblk -dnro UUID "${disk}p2")" "$(lsblk -dnro UUID "${disk}p1")" | sort | diff -u - actual
+
+# expose a login prompt on the test vm's serial port without changing the kernel command line
+systemctl --root=/mnt enable serial-getty@ttyS0.service
 exit 0

@@ -50,4 +50,30 @@
 
     - name: Install the base Arch Linux system
       # -K initializes a fresh pacman keyring in the target system
-      ansible.builtin.command: pacstrap -K /mnt base linux linux-firmware
+      # TODO: efibootmgr is only needed for UEFI
+      ansible.builtin.command: pacstrap -K /mnt base linux linux-firmware grub efibootmgr
+
+    - name: Generate fstab entries using filesystem UUIDs
+      ansible.builtin.command: genfstab -U /mnt
+      register: fstab
+      changed_when: false
+
+    - name: Write the target filesystem table
+      ansible.builtin.copy:
+        dest: /mnt/etc/fstab
+        content: "{{ fstab.stdout }}\n"
+        mode: "0644"
+
+    - name: Install GRUB at the UEFI fallback path
+      # --removable uses the fallback boot path without requiring a firmware boot entry
+      ansible.builtin.command: >-
+        arch-chroot /mnt grub-install --target=x86_64-efi
+        --efi-directory=/boot/efi --removable
+
+    - name: Install GRUB and register its UEFI boot entry
+      ansible.builtin.command: >-
+        arch-chroot /mnt grub-install --target=x86_64-efi
+        --efi-directory=/boot/efi --bootloader-id=GRUB
+
+    - name: Generate the GRUB boot menu
+      ansible.builtin.command: arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg
