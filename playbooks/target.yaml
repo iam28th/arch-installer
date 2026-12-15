@@ -28,4 +28,4 @@
     config: "{{ machine_settings.stdout | ansible.builtin.from_json }}"
 
   roles:
-    - ../roles/timezone
+    - ../roles/system

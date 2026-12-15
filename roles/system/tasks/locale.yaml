@@ -1,0 +1,31 @@
+---
+# generate the default locale and select it for new login sessions
+- name: Enable the default locale in /etc/locale.gen
+  ansible.builtin.replace:
+    path: /etc/locale.gen
+    # remove only the comment marker and keep the character map supplied by arch
+    regexp: '^#(?={{ config.system.default_locale | regex_escape }}[ \t])'
+    replace: ''
+  register: locale_gen
+
+- name: Generate enabled locales
+  ansible.builtin.command: locale-gen
+  when: locale_gen.changed
+
+# locale-gen can exit successfully even if localedef fails for an individual locale
+- name: Check that the default locale is available
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - "import locale, sys; locale.setlocale(locale.LC_ALL, sys.argv[1])"
+      - "{{ config.system.default_locale }}"
+  changed_when: false
+
+- name: Set the system language
+  ansible.builtin.lineinfile:
+    path: /etc/locale.conf
+    regexp: '^LANG='
+    line: "LANG={{ config.system.default_locale }}"
+    create: true
+    mode: "0644"

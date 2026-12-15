@@ -1,9 +1,11 @@
 ---
-# verify the base packages and the timezone configured by the target playbook
+# verify base packages, timezone, default locale and hostname
 - name: Verify the installed Arch Linux image
   hosts: localhost
   connection: local
   gather_facts: false
+  vars:
+    config: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/config.toml') | community.general.from_toml }}"
   tasks:
     - name: Query the installed base packages
       ansible.builtin.command:
@@ -24,8 +26,6 @@
       changed_when: false
 
     - name: Compare the system timezone with the configured timezone in January and July
-      vars:
-        config: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/config.toml') | community.general.from_toml }}"
       ansible.builtin.command:
         argv:
           - podman
@@ -47,3 +47,35 @@
           - check-timezone
           - "{{ config.system.timezone }}"
       changed_when: false
+
+    - name: Verify the default locale and its character map
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - bash
+          - -ec
+          - |
+            source /etc/locale.conf
+            [[ $LANG == "$1" ]]
+            LC_ALL="$LANG" locale charmap
+          - check-locale
+          - "{{ config.system.default_locale }}"
+      register: locale_check
+      changed_when: false
+      failed_when: locale_check.rc != 0 or locale_check.stdout != 'UTF-8'
+
+    - name: Verify the configured hostname
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - cat
+          - /etc/hostname
+      register: hostname_check
+      changed_when: false
+      failed_when: hostname_check.rc != 0 or hostname_check.stdout != config.system.hostname
