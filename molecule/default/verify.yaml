@@ -1,5 +1,5 @@
 ---
-# verify base packages, timezone, default locale and hostname
+# verify base packages, timezone, default locale, hostname and user accounts
 - name: Verify the installed Arch Linux image
   hosts: localhost
   connection: local
@@ -79,3 +79,18 @@
       register: hostname_check
       changed_when: false
       failed_when: hostname_check.rc != 0 or hostname_check.stdout != config.system.hostname
+
+    - name: Verify the installed root password hash
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - getent
+          - shadow
+          - root
+      register: root_shadow
+      changed_when: false
+      failed_when: root_shadow.rc != 0 or root_shadow.stdout.split(':')[1] != config.root.password_hash
+      no_log: true

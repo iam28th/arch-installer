@@ -1,0 +1,7 @@
+---
+# configure local accounts on the installed system
+- name: Set the root password
+  ansible.builtin.user:
+    name: root
+    password: "{{ config.root.password_hash }}"
+  no_log: true

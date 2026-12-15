@@ -27,8 +27,8 @@ test-qemu: export ISO ?= $(lastword $(wildcard iso/archlinux-????.??.??-x86_64.i
 test-qemu:
 	@set -o pipefail; python3 -u tests/qemu/qemu_install.py 2>&1 | tee lastTestQemu.log
 
-.PHONY: podman-import-image podman-raw test-molecule
-podman-import-image podman-raw test-molecule: export ARCH_IMAGE := localhost/arch-ansible:latest
+.PHONY: podman-import-image podman-raw podman-full test-molecule
+podman-import-image podman-raw podman-full test-molecule: export ARCH_IMAGE := localhost/arch-ansible:latest
 
 # requires podman and guestfish from libguestfs; reuse the last successful qemu installation
 # guestfish sees the first disk as /dev/sda; mount only the root partition
@@ -55,8 +55,16 @@ podman-import-image:
 		| podman import - "$$ARCH_IMAGE" && touch tests/qemu/.imported
 
 # exit bash to discard the container and its changes
+PODMAN_SHELL := podman run --rm -it --pull=never --no-hostname --volume "$(CURDIR):/root/installer:ro"
+
 podman-raw: podman-import-image
-	@podman run --rm -it --pull=never --no-hostname --volume "$(CURDIR):/root/installer:ro" "$$ARCH_IMAGE" /bin/bash
+	@$(PODMAN_SHELL) "$$ARCH_IMAGE" /bin/bash
+
+# inspect the configured system using the same settings as molecule
+podman-full: podman-import-image
+	@$(PODMAN_SHELL) --workdir /root/installer \
+		--env ARCH_INSTALLER_CONFIG=/root/installer/molecule/default/config.toml \
+		"$$ARCH_IMAGE" /bin/bash -c 'ansible-playbook -i localhost, playbooks/target.yaml && exec /bin/bash'
 
 # molecule defaults to the shorter file extension for scenario discovery
 test-molecule: export MOLECULE_GLOB := molecule/*/molecule.yaml

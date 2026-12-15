@@ -1,5 +1,6 @@
 ---
-# configure the target system's timezone, locale and hostname
+# configure system settings and local accounts
 - ansible.builtin.import_tasks: timezone.yaml
 - ansible.builtin.import_tasks: locale.yaml
 - ansible.builtin.import_tasks: hostname.yaml
+- ansible.builtin.import_tasks: users.yaml
