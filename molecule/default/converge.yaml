@@ -17,6 +17,8 @@
           - ansible-playbook
           - -i
           - localhost,
+          # molecule skips tagged tasks on its second pass; pass that choice to the inner playbook
+          - "--skip-tags={{ 'packages' if 'molecule-idempotence-notest' in ansible_skip_tags else '' }}"
           - playbooks/target.yaml
       register: target_run
       # the last line is the recap for localhost, the target playbook's only host

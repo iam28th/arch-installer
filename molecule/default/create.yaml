@@ -20,6 +20,8 @@
           - --no-hostname
           - --volume
           - "{{ project_dir }}:/root/installer:ro"
+          - --volume
+          - "{{ project_dir }}/molecule/default/packages.toml:/root/installer/packages.toml:ro"
           - --env
           - ARCH_INSTALLER_CONFIG=/root/installer/molecule/default/config.toml
           - --cidfile

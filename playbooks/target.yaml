@@ -6,7 +6,7 @@
   gather_facts: false
 
   pre_tasks:
-    - name: Read machine settings
+    - name: Read machine settings and package lists
       ansible.builtin.command:
         argv:
           - python3
@@ -14,18 +14,26 @@
           - |
             import json, sys, tomllib
 
-            with open(sys.argv[1], "rb") as config:
-                print(json.dumps(tomllib.load(config)))
+            with open(sys.argv[1], "rb") as config, open(sys.argv[2], "rb") as packages:
+                print(json.dumps({
+                    "config": tomllib.load(config),
+                    "packages": tomllib.load(packages)["packages"],
+                }))
           # ARCH_INSTALLER_CONFIG specifies the configuration file path
           # if unset, config.toml in the repository root is used
           - "{{ lookup('ansible.builtin.env', 'ARCH_INSTALLER_CONFIG', default=playbook_dir ~ '/../config.toml') }}"
+          - "{{ playbook_dir }}/../packages.toml"
       register: machine_settings
       changed_when: false
       check_mode: false
       no_log: true
 
   vars:
-    config: "{{ machine_settings.stdout | ansible.builtin.from_json }}"
+    settings: "{{ machine_settings.stdout | ansible.builtin.from_json }}"
+    config: "{{ settings.config }}"
+    packages: "{{ settings.packages }}"
 
   roles:
     - ../roles/system
+    - role: ../roles/packages
+      tags: packages

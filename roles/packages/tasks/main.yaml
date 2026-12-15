@@ -1,0 +1,6 @@
+---
+# install official repository packages and groups in one transaction
+- name: Install pacman packages
+  ansible.builtin.command:
+    argv: "{{ ['pacman', '-S', '--needed', '--noconfirm', '--'] + packages.pacman }}"
+  when: packages.pacman | length > 0

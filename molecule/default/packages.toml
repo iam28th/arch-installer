@@ -1,0 +1,7 @@
+# small packages absent from the base image
+[packages]
+pacman = [
+    "bc",
+    "tree",
+]
+yay = []

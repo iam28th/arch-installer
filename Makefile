@@ -64,6 +64,7 @@ podman-raw: podman-import-image
 # inspect the configured system using the same settings as molecule
 podman-full: podman-import-image
 	@$(PODMAN_SHELL) --workdir /root/installer \
+		--volume "$(CURDIR)/molecule/default/packages.toml:/root/installer/packages.toml:ro" \
 		--env ARCH_INSTALLER_CONFIG=/root/installer/molecule/default/config.toml \
 		"$$ARCH_IMAGE" /bin/bash -c 'ansible-playbook -i localhost, playbooks/target.yaml && exec /bin/bash'
 
