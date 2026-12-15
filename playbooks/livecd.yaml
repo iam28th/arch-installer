@@ -51,7 +51,7 @@
     - name: Install the base Arch Linux system
       # -K initializes a fresh pacman keyring in the target system
       # TODO: efibootmgr is only needed for UEFI
-      ansible.builtin.command: pacstrap -K /mnt base linux linux-firmware grub efibootmgr ansible-core
+      ansible.builtin.command: pacstrap -K /mnt base base-devel linux linux-firmware grub efibootmgr ansible-core
 
     - name: Generate fstab entries using filesystem UUIDs
       ansible.builtin.command: genfstab -U /mnt

@@ -4,3 +4,4 @@
 - ansible.builtin.import_tasks: locale.yaml
 - ansible.builtin.import_tasks: hostname.yaml
 - ansible.builtin.import_tasks: users.yaml
+- ansible.builtin.import_tasks: sudo.yaml

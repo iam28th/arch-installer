@@ -55,7 +55,8 @@ podman-import-image:
 		| podman import - "$$ARCH_IMAGE" && touch tests/qemu/.imported
 
 # exit bash to discard the container and its changes
-PODMAN_SHELL := podman run --rm -it --pull=never --no-hostname --volume "$(CURDIR):/root/installer:ro"
+PODMAN_SHELL := podman run --rm -it --pull=never --no-hostname \
+	--cap-add=SYS_ADMIN --volume "$(CURDIR):/root/installer:ro"
 
 podman-raw: podman-import-image
 	@$(PODMAN_SHELL) "$$ARCH_IMAGE" /bin/bash

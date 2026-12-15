@@ -15,6 +15,7 @@
           - run
           - --detach
           - --pull=never
+          - --cap-add=SYS_ADMIN
           # treat hostname as regular file
           - --no-hostname
           - --volume

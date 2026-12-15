@@ -1,5 +1,5 @@
 ---
-# verify base packages, timezone, default locale, hostname and user accounts
+# verify base packages, timezone, default locale, hostname, user accounts and sudo access
 - name: Verify the installed Arch Linux image
   hosts: localhost
   connection: local
@@ -17,6 +17,8 @@
           - pacman
           - -Q
           - base
+          - base-devel
+          - sudo
           - linux
           - linux-firmware
           - grub
@@ -80,7 +82,31 @@
       changed_when: false
       failed_when: hostname_check.rc != 0 or hostname_check.stdout != config.system.hostname
 
-    - name: Verify the installed root password hash
+    - name: Verify the regular user's login shell, home directory and wheel membership
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - python3
+          - -c
+          - |
+            import grp, os, pwd, sys
+            from pathlib import Path
+
+            user = pwd.getpwnam(sys.argv[1])
+            assert user.pw_shell == "/bin/bash", user.pw_shell
+            home = Path(user.pw_dir)
+            assert home == Path("/home") / user.pw_name, home
+            assert home.is_dir(), f"missing home directory: {home}"
+            assert home.stat().st_uid == user.pw_uid, f"wrong owner for {home}"
+            groups = os.getgrouplist(user.pw_name, user.pw_gid)
+            assert grp.getgrnam("wheel").gr_gid in groups, "missing wheel membership"
+          - "{{ config.user.name }}"
+      changed_when: false
+
+    - name: Verify the installed password hashes
       ansible.builtin.command:
         argv:
           - podman
@@ -89,8 +115,36 @@
           - "{{ molecule_ephemeral_directory }}/container.id"
           - getent
           - shadow
-          - root
-      register: root_shadow
+          - "{{ 'root' if item == 'root' else config.user.name }}"
+      loop:
+        - root
+        - user
+      register: shadow
       changed_when: false
-      failed_when: root_shadow.rc != 0 or root_shadow.stdout.split(':')[1] != config.root.password_hash
+      failed_when: shadow.rc != 0 or shadow.stdout.split(':')[1] != config[item].password_hash
       no_log: true
+
+    - name: Verify passwordless pacman and password-protected root access
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - --user
+          - "{{ config.user.name }}"
+          - bash
+          - -ec
+          - |
+            # sudo pacman should be allowed without a password
+            # -k ignores cached credentials and -n prevents an interactive prompt
+            sudo -kn /usr/bin/pacman -Q sudo
+            if sudo -kn /usr/bin/id -u; then
+              echo "sudo allowed id without a password" >&2
+              exit 1
+            fi
+
+            # -S reads the test password from stdin
+            uid=$(sudo -kS /usr/bin/id -u <<< 'testpassword')
+            [[ $uid == 0 ]]
+      changed_when: false

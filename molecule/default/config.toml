@@ -12,7 +12,8 @@ additional_locales = []
 
 [user]
 name = "testuser"
-password_hash = '$6$testuser$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+# testpassword is used only for sudo authentication in the disposable container
+password_hash = '$6$3QnT7lLkLVISmaQR$JxVHsFCupbelUlXVsBKWTMlWOgeIqnEdbmuDnve3S37MSPRA9mt6CNuCTU99MuFa5PQ3SbIGg2iAg23EBAI8j/'
 
 [root]
 password_hash = '$6$testroot$bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
