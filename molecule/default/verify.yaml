@@ -156,3 +156,19 @@
           {{ ['podman', 'exec', '--cidfile', molecule_ephemeral_directory ~ '/container.id',
               'pacman', '-Q', '--'] + packages.pacman }}
       changed_when: false
+
+    - name: Verify yay is installed and runs as the regular user
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - --user
+          - "{{ config.user.name }}"
+          - bash
+          - -ec
+          - |
+            pacman -Q yay
+            yay --version
+      changed_when: false

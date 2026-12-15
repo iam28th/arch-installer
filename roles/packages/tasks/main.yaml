@@ -1,6 +1,22 @@
 ---
-# install official repository packages and groups in one transaction
+# install official packages and bootstrap the aur helper
 - name: Install pacman packages
   ansible.builtin.command:
-    argv: "{{ ['pacman', '-S', '--needed', '--noconfirm', '--'] + packages.pacman }}"
-  when: packages.pacman | length > 0
+    argv: "{{ ['pacman', '-S', '--needed', '--noconfirm', '--', 'git'] + packages.pacman }}"
+
+- name: Install yay from the AUR
+  become: true
+  become_user: "{{ config.user.name }}"
+  vars:
+    yay_build_dir: "/home/{{ config.user.name }}/.cache/yay/yay"
+  block:
+    - name: Clone the yay build recipe
+      ansible.builtin.git:
+        repo: https://aur.archlinux.org/yay.git
+        dest: "{{ yay_build_dir }}"
+
+    - name: Build and install yay
+      ansible.builtin.command:
+        cmd: makepkg --syncdeps --install --needed --noconfirm
+        chdir: "{{ yay_build_dir }}"
+        creates: /usr/bin/yay
