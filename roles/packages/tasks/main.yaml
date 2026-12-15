@@ -1,5 +1,5 @@
 ---
-# install official packages and bootstrap the aur helper
+# install official packages, yay and the requested aur packages
 - name: Install pacman packages
   ansible.builtin.command:
     argv: "{{ ['pacman', '-S', '--needed', '--noconfirm', '--', 'git'] + packages.pacman }}"
@@ -20,3 +20,11 @@
         cmd: makepkg --syncdeps --install --needed --noconfirm
         chdir: "{{ yay_build_dir }}"
         creates: /usr/bin/yay
+
+- name: Install AUR packages as the regular user
+  become: true
+  become_user: "{{ config.user.name }}"
+  ansible.builtin.command:
+    argv: "{{ ['yay', '-S', '--aur', '--needed', '--noconfirm', '--'] + packages.yay }}"
+    chdir: "/home/{{ config.user.name }}"
+  when: packages.yay | length > 0

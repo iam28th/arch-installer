@@ -172,3 +172,10 @@
             pacman -Q yay
             yay --version
       changed_when: false
+
+    - name: Verify the requested AUR packages are installed
+      ansible.builtin.command:
+        argv: >-
+          {{ ['podman', 'exec', '--cidfile', molecule_ephemeral_directory ~ '/container.id',
+              'pacman', '-Qm', '--'] + packages.yay }}
+      changed_when: false

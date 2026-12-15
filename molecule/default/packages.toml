@@ -4,4 +4,6 @@ pacman = [
     "bc",
     "tree",
 ]
-yay = []
+yay = [
+    "neofetch",
+]
