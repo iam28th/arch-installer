@@ -46,6 +46,7 @@ pacman = [
     "xdotool",
     "xf86-video-vesa",
     "xorg",
+    "xorg-xinit",
     "xsel",
     "zathura-pdf-mupdf",
 ]
