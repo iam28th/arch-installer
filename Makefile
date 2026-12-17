@@ -66,7 +66,7 @@ podman-full: podman-import-image
 	@$(PODMAN_SHELL) --workdir /root/installer \
 		--volume "$(CURDIR)/molecule/default/packages.toml:/root/installer/packages.toml:ro" \
 		--env ARCH_INSTALLER_CONFIG=/root/installer/molecule/default/config.toml \
-		"$$ARCH_IMAGE" /bin/bash -c 'ansible-playbook -i localhost, playbooks/target.yaml && exec /bin/bash'
+		"$$ARCH_IMAGE" /bin/bash -c 'python3 scripts/configure_target.py && exec /bin/bash'
 
 # molecule defaults to the shorter file extension for scenario discovery
 test-molecule: export MOLECULE_GLOB := molecule/*/molecule.yaml

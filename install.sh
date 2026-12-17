@@ -80,4 +80,4 @@ trap cleanup EXIT
 readonly TARGET_REPO=/root/installer
 mkdir -p "/mnt$TARGET_REPO"
 mount --bind "$PWD" "/mnt$TARGET_REPO"
-arch-chroot /mnt ansible-playbook -i localhost, "$TARGET_REPO/playbooks/target.yaml"
+arch-chroot /mnt python3 "$TARGET_REPO/scripts/configure_target.py"

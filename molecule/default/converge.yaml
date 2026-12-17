@@ -14,12 +14,10 @@
           - "{{ molecule_ephemeral_directory }}/container.id"
           - --workdir
           - /root/installer
-          - ansible-playbook
-          - -i
-          - localhost,
-          # molecule skips tagged tasks on its second pass; pass that choice to the inner playbook
-          - "--skip-tags={{ 'packages' if 'molecule-idempotence-notest' in ansible_skip_tags else '' }}"
-          - playbooks/target.yaml
+          - python3
+          - scripts/configure_target.py
+          # skip package installation during the idempotence pass
+          - "{{ '--skip-packages' if 'molecule-idempotence-notest' in ansible_skip_tags else '--install-packages' }}"
       register: target_run
-      # the last line is the recap for localhost, the target playbook's only host
-      changed_when: "'changed=0' not in target_run.stdout_lines[-1]"
+      # check the localhost recap from both playbook runs
+      changed_when: target_run.stdout is search('(?m)^localhost\s*:.*\bchanged=[1-9]')
