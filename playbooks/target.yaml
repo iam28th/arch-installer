@@ -37,3 +37,7 @@
     - ../roles/system
     - role: ../roles/packages
       tags: packages
+
+  post_tasks:
+    - name: Enable services after their packages are installed
+      ansible.builtin.import_tasks: ../roles/system/tasks/services.yaml

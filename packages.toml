@@ -1,5 +1,5 @@
 # installed separately during bootstrap: ansible-core, base, base-devel, git, linux,
-# linux-firmware, grub, efibootmgr (UEFI only), networkmanager and yay
+# linux-firmware, grub and efibootmgr (UEFI only)
 [packages]
 pacman = [
     "alacritty",
@@ -23,6 +23,7 @@ pacman = [
     "man-pages",
     "mpv",
     "neovim",
+    "networkmanager",
     "newsboat",
     "obsidian",
     "openssh",

@@ -1,5 +1,5 @@
 ---
-# verify installed packages, timezone, default locale, hostname, user accounts and sudo access
+# verify installed packages, system settings, user accounts, sudo access and enabled services
 - name: Verify the installed Arch Linux image
   hosts: localhost
   connection: local
@@ -179,3 +179,21 @@
           {{ ['podman', 'exec', '--cidfile', molecule_ephemeral_directory ~ '/container.id',
               'pacman', '-Qm', '--'] + packages.yay }}
       changed_when: false
+
+    - name: Verify required services are enabled for boot
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - --cidfile
+          - "{{ molecule_ephemeral_directory }}/container.id"
+          - systemctl
+          - --root=/
+          - is-enabled
+          - "{{ item }}"
+      loop:
+        - NetworkManager.service
+        - systemd-resolved.service
+        - systemd-timesyncd.service
+      changed_when: false
+
