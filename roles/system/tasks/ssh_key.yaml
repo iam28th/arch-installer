@@ -1,0 +1,39 @@
+---
+# create a user SSH key for authentication to Git hosts
+- name: Configure the regular user's SSH key
+  vars:
+    ssh_dir: "/home/{{ config.user.name }}/.ssh"
+    ssh_key: "{{ ssh_dir }}/id_ed25519"
+  block:
+    - name: Ensure the user has a private SSH directory
+      ansible.builtin.file:
+        path: "{{ ssh_dir }}"
+        state: directory
+        owner: "{{ config.user.name }}"
+        mode: '0700'
+
+    - name: Generate an Ed25519 key pair if both files are absent
+      become: true
+      become_user: "{{ config.user.name }}"
+      ansible.builtin.shell: |
+        key={{ ssh_key | quote }}
+        if [ -e "$key.pub" ] || [ -L "$key.pub" ] || [ -L "$key" ]; then
+          exit 0
+        fi
+        ssh-keygen -q -t ed25519 -N '' -f "$key" </dev/null && echo generated
+      args:
+        creates: "{{ ssh_key }}"
+      register: ssh_key_generation
+      changed_when: ssh_key_generation.stdout == 'generated'
+
+    - name: Read the user's public key
+      become: true
+      become_user: "{{ config.user.name }}"
+      ansible.builtin.command:
+        argv: [cat, "{{ ssh_key }}.pub"]
+      register: ssh_public_key
+      changed_when: false
+
+    - name: Show the public key for registration with a Git host
+      ansible.builtin.debug:
+        msg: "{{ ssh_public_key.stdout }}"

@@ -2,7 +2,9 @@
 # install official packages, yay and the requested aur packages
 - name: Install pacman packages
   ansible.builtin.command:
-    argv: "{{ ['pacman', '-S', '--needed', '--noconfirm', '--', 'git'] + packages.pacman }}"
+    argv: >-
+      {{ ['pacman', '-S', '--needed', '--noconfirm', '--']
+         + (['git', 'openssh'] + packages.pacman) | unique }}
 
 - name: Install yay from the AUR
   become: true

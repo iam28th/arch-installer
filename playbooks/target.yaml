@@ -39,5 +39,8 @@
       tags: packages
 
   post_tasks:
+    - name: Configure the user's SSH key
+      ansible.builtin.import_tasks: ../roles/system/tasks/ssh_key.yaml
+
     - name: Enable services after their packages are installed
       ansible.builtin.import_tasks: ../roles/system/tasks/services.yaml
