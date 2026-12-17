@@ -26,7 +26,8 @@
 - name: Install AUR packages as the regular user
   become: true
   become_user: "{{ config.user.name }}"
-  ansible.builtin.command:
-    argv: "{{ ['yay', '-S', '--aur', '--needed', '--noconfirm', '--'] + packages.yay }}"
+  # TODO avoid streaming yes
+  ansible.builtin.shell:
+    cmd: "yes | yay -S --aur --needed --noconfirm -- {{ packages.yay | map('quote') | join(' ') }}"
     chdir: "/home/{{ config.user.name }}"
   when: packages.yay | length > 0
