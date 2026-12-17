@@ -1,0 +1,13 @@
+---
+# enable network access and time synchronization for the installed system
+- name: Enable NetworkManager, resolved and time synchronization at boot
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - --root=/
+      - enable
+      - NetworkManager.service
+      - systemd-resolved.service
+      - systemd-timesyncd.service
+  register: enabled_services
+  changed_when: "'Created symlink' in enabled_services.stdout"
