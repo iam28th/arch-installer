@@ -49,7 +49,7 @@ check_layout() {
     diff -u - actual
 }
 
-./install.sh
+./install.sh --bootable-system
 check_layout <<EOF_LAYOUT
 $efi_bytes $efi_type FAT32 /mnt/boot/efi
 $root_bytes $linux_type ext4 /mnt

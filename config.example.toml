@@ -29,6 +29,7 @@ password_hash = "CHANGE_ME"
 [root]
 password_hash = "CHANGE_ME"
 
+# TODO this is not currently used
 [dotfiles]
 repository = "https://github.com/iam28th/dotfiles.git"
 destination = "~/dotfiles"
