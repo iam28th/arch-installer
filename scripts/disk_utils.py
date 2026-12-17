@@ -199,8 +199,10 @@ def partition_disk(markup: DiskMarkup) -> None:
     """write the desired gpt and verify the partitions reported by the kernel"""
     if os.geteuid() != 0:
         raise PermissionError("Partitioning requires root privileges.")
-    if not Path("/run/archiso/bootmnt").is_mount():
-        raise PermissionError("Arch live ISO not mounted at /run/archiso/bootmnt.")
+    
+    archiso = Path("/run/archiso")
+    if not any((archiso / name).is_mount() for name in ("bootmnt", "airootfs")):
+        raise PermissionError("Expected an Arch live mount at /run/archiso/bootmnt or /run/archiso/airootfs.")
 
     ensure_disk_safe_to_repartition(read_lsblk_disk_info(markup.device))
 
