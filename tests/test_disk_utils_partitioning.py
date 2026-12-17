@@ -14,7 +14,7 @@ from scripts.disk_utils import (
     read_disk_markup,
     verify_partitions,
 )
-from scripts.types import MIB, DiskMarkup
+from scripts.disk_types import MIB, DiskMarkup
 
 
 @pytest.fixture

@@ -8,7 +8,7 @@ from scripts.disk_utils import (
     read_disk_markup,
     read_lsblk_disk_info,
 )
-from scripts.types import MIB, Partition
+from scripts.disk_types import MIB, Partition
 
 
 @pytest.fixture

@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from scripts.types import MIB, DiskMarkup, Partition
+from scripts.disk_types import MIB, DiskMarkup, Partition
 from scripts.validators import NonNegativeInt, PositiveInt, validate_call
 
 GPT_TYPES = {"FAT32": "uefi", "ext4": "linux"}
