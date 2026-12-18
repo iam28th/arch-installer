@@ -1,0 +1,80 @@
+"""Validate the installer TOML files."""
+
+from pathlib import Path
+import re
+import sys
+import tomllib
+
+
+def is_nonempty_string(value: object) -> bool:
+    """Check that a value is a string with at least one non-whitespace character."""
+    return isinstance(value, str) and bool(value.strip())
+
+
+def read_table(document: dict, name: str) -> dict:
+    """Return a required TOML table or identify the missing or invalid section."""
+    table = document.get(name)
+    if not isinstance(table, dict):
+        raise ValueError(f"[{name}] must be a TOML table")
+    return table
+
+
+def validate_config(config: dict) -> None:
+    """Check the machine settings before using them to prepare the target disk."""
+    disk = read_table(config, "disk")
+    device = disk.get("device")
+    if not isinstance(device, str) or not re.fullmatch(r"/dev/\S+", device) or "CHANGE_ME" in device:
+        raise ValueError("disk.device must name a whole device under /dev/")
+    boot_size = disk.get("boot_size_mib")
+    if type(boot_size) is not int or boot_size <= 0:
+        raise ValueError("disk.boot_size_mib must be a positive integer")
+    swap_size = disk.get("swap_size_mib")
+    if type(swap_size) is not int or swap_size < 0:
+        raise ValueError("disk.swap_size_mib must be a nonnegative integer")
+
+    system = read_table(config, "system")
+    hostname = system.get("hostname")
+    # rfc 1035 section 2.3.4 limits dns labels to 63 bytes; hyphens may only appear inside the label
+    if not isinstance(hostname, str) or not re.fullmatch(r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?", hostname):
+        raise ValueError("system.hostname must be a valid DNS label of at most 63 characters")
+    for field in ("default_locale", "timezone"):
+        if not is_nonempty_string(system.get(field)):
+            raise ValueError(f"system.{field} must be a nonempty string")
+    additional = system.get("additional_locales")
+    if not isinstance(additional, list) or not all(map(is_nonempty_string, additional)):
+        raise ValueError("system.additional_locales must be a list of nonempty strings")
+
+    user = read_table(config, "user")
+    username = user.get("name")
+    # the linux utmp username field holds up to 32 bytes
+    if not isinstance(username, str) or username == "root" or not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", username):
+        raise ValueError("user.name must be a valid regular username of at most 32 characters")
+    # sha512crypt uses $6$, a salt of up to 16 characters, and an 86-character checksum
+    for account in ("root", "user"):
+        password_hash = read_table(config, account).get("password_hash")
+        if not isinstance(password_hash, str) or not re.fullmatch(r"\$6\$[./a-zA-Z0-9]{1,16}\$[./a-zA-Z0-9]{86}", password_hash):
+            raise ValueError(f"Set {account}.password_hash to the output of openssl passwd -6")
+
+    dotfiles = read_table(config, "dotfiles")
+    for field in ("repository", "destination", "install_command"):
+        if not is_nonempty_string(dotfiles.get(field)):
+            raise ValueError(f"dotfiles.{field} must be a nonempty string")
+
+
+def load_validated_config() -> tuple[dict, dict[str, list[str]]]:
+    """Load and validate machine settings and package lists from the repository root."""
+    config = tomllib.loads(Path("config.toml").read_text())
+    validate_config(config)
+    packages = read_table(tomllib.loads(Path("packages.toml").read_text()), "packages")
+    for manager in ("pacman", "yay"):
+        names = packages.get(manager)
+        if not isinstance(names, list) or not all(map(is_nonempty_string, names)):
+            raise ValueError(f"packages.{manager} must be a list of nonempty strings")
+    return config, packages
+
+
+if __name__ == "__main__":
+    try:
+        load_validated_config()
+    except (OSError, ValueError) as error:
+        sys.exit(str(error))

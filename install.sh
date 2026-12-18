@@ -21,7 +21,6 @@ options=$(getopt --name "$SCRIPT_NAME" --options '' --longoptions help,full,boot
     exit 1
 }
 eval set -- "$options"
-ansible_args=()
 mode=--help
 case $1 in
     --help|--full|--bootable-system|--dry-run)
@@ -37,9 +36,6 @@ if [[ $mode == --help ]]; then
     usage
     exit 0
 fi
-if [[ $mode == --dry-run ]]; then
-    ansible_args+=(--check)
-fi
 
 if [[ ! -f config.toml ]]; then
     echo "Copy config.example.toml to config.toml and edit it before running $SCRIPT_NAME." >&2
@@ -51,6 +47,9 @@ if [[ $EUID != 0 ]]; then
     exit 1
 fi
 
+if [[ $mode == --dry-run ]]; then
+    exec python3 -m scripts.preview_install
+fi
 if ! pacman -Qq ansible >/dev/null 2>&1; then
     if [[ ! -d /run/archiso ]]; then
         echo 'This is not an Arch Linux live environment. Boot from the Arch Linux live ISO.' >&2
@@ -59,7 +58,7 @@ if ! pacman -Qq ansible >/dev/null 2>&1; then
     pacman -Sy --needed --noconfirm ansible
 fi
 
-ansible-playbook -i localhost, playbooks/livecd.yaml "${ansible_args[@]}"
+ansible-playbook -i localhost, playbooks/livecd.yaml
 
 # --bootable-system leaves /mnt mounted for inspection before reboot
 if [[ $mode != --full ]]; then

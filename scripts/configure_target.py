@@ -23,7 +23,7 @@ def read_target_config() -> dict:
 
 
 def configure_locale(default_locale: str) -> None:
-    """Generate and select the default locale, preserving other locale settings."""
+    """Select and generate the default locale."""
     locale_gen = Path("/etc/locale.gen")
     original = locale_gen.read_text()
     # remove the comment marker while preserving the character map supplied by arch
@@ -188,8 +188,10 @@ def main() -> int:
     try:
         config = read_target_config()
         system = config["system"]
+
         configure_system_settings(system["timezone"], system["default_locale"], system["hostname"])
         username = config["user"]["name"]
+
         configure_accounts(username, config["root"]["password_hash"], config["user"]["password_hash"])
         configure_sudo(username)
 

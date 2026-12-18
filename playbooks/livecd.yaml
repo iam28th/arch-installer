@@ -6,6 +6,13 @@
   gather_facts: false
 
   tasks:
+    - name: Validate installer configuration
+      ansible.builtin.command: python3 -m scripts.validate_config
+      args:
+        chdir: "{{ playbook_dir }}/.."
+      changed_when: false
+      check_mode: false
+
     - name: Read machine settings
       ansible.builtin.set_fact:
         config: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config.toml') | community.general.from_toml }}"
@@ -14,9 +21,6 @@
     - name: Read package lists
       ansible.builtin.set_fact:
         packages: "{{ (lookup('ansible.builtin.file', playbook_dir ~ '/../packages.toml') | community.general.from_toml).packages }}"
-
-    - name: Validate machine settings
-      ansible.builtin.import_tasks: validate.yaml
 
     - name: Select disk preparation mode
       ansible.builtin.set_fact:
