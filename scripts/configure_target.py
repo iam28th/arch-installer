@@ -76,8 +76,8 @@ def main() -> int:
         try:
             subprocess.run([*ansible, str(REPO / "playbooks/finish_target.yaml")], check=True)
         finally:
-            if failed:
-                print(f"AUR packages that failed to install: {', '.join(failed)}", file=sys.stderr)
+            if failed_packages:
+                print(f"AUR packages that failed to install: {', '.join(failed_packages)}", file=sys.stderr)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     return 0

@@ -27,8 +27,8 @@ test-qemu: export ISO ?= $(lastword $(wildcard iso/archlinux-????.??.??-x86_64.i
 test-qemu:
 	@set -o pipefail; python3 -u tests/qemu/qemu_install.py 2>&1 | tee lastTestQemu.log
 
-.PHONY: podman-import-image podman-raw podman-full test-molecule
-podman-import-image podman-raw podman-full test-molecule: export ARCH_IMAGE := localhost/arch-ansible:latest
+.PHONY: podman-import-image podman-raw test-podman
+podman-import-image podman-raw test-podman: export ARCH_IMAGE := localhost/arch-ansible:latest
 
 # requires podman and guestfish from libguestfs; reuse the last successful qemu installation
 # guestfish sees the first disk as /dev/sda; mount only the root partition
@@ -61,14 +61,21 @@ PODMAN_SHELL := podman run --rm -it --pull=never --no-hostname \
 podman-raw: podman-import-image
 	@$(PODMAN_SHELL) "$$ARCH_IMAGE" /bin/bash
 
-# inspect the configured system using the same settings as molecule
-podman-full: podman-import-image
-	@$(PODMAN_SHELL) --workdir /root/installer \
-		--volume "$(CURDIR)/molecule/default/packages.toml:/root/installer/packages.toml:ro" \
-		--env ARCH_INSTALLER_CONFIG=/root/installer/molecule/default/config.toml \
-		"$$ARCH_IMAGE" /bin/bash -c 'python3 scripts/configure_target.py && exec /bin/bash'
-
-# molecule defaults to the shorter file extension for scenario discovery
-test-molecule: export MOLECULE_GLOB := molecule/*/molecule.yaml
-test-molecule: podman-import-image
-	@molecule test
+# reuse the imported bootable system and configure it once in a disposable container
+# VERIFY=0 to skip verify.py checks
+# KEEP=1 keep an interactive shell open after test run
+test-podman: export VERIFY ?= 1
+test-podman: export KEEP ?= 0
+test-podman: podman-import-image
+	@$(if $(filter 1,$(KEEP)),$(PODMAN_SHELL),$(filter-out -it,$(PODMAN_SHELL))) --workdir /root/installer \
+		--volume "$(CURDIR)/tests/assets/packages.toml:/root/installer/packages.toml:ro" \
+		--env ARCH_INSTALLER_CONFIG=/root/installer/tests/assets/config.toml \
+		--env VERIFY --env KEEP \
+		"$$ARCH_IMAGE" /bin/bash -c '\
+			status=0; \
+			python3 scripts/configure_target.py || status=$$?; \
+			if [[ $$status == 0 && $$VERIFY == 1 ]]; then \
+				python3 tests/podman/verify.py || status=$$?; \
+			fi; \
+			if [[ $$KEEP == 1 ]]; then /bin/bash -i; fi; \
+			exit "$$status"'
