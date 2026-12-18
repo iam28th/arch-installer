@@ -1,6 +1,7 @@
-# small packages absent from the base image
+# packages installed during the Podman configuration test
 [packages]
 pacman = [
+    "base-devel",
     "bc",
     "networkmanager",
     "tree",

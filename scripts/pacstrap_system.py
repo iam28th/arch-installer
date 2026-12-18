@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 TARGET_ROOT = Path("/mnt")
-BASE_PACKAGES = ("base", "base-devel", "linux", "linux-firmware", "grub", "efibootmgr", "python")
+BASE_PACKAGES = ("base", "sudo", "linux", "linux-firmware", "grub", "efibootmgr", "python")
 
 
 def install_base_system() -> None:

@@ -56,7 +56,7 @@ $root_bytes $linux_type ext4 /mnt
 EOF_LAYOUT
 
 # query the target package database instead of the live iso's
-pacman --root /mnt -Q base base-devel sudo linux linux-firmware grub python
+pacman --root /mnt -Q base sudo linux linux-firmware grub python
 
 # compare the target mount paths and uuids with the filesystems on the virtual disk
 awk '$1 ~ /^UUID=/ {print $1, $2}' /mnt/etc/fstab | sort > actual

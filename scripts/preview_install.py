@@ -12,7 +12,7 @@ def main() -> None:
     print(f"Hostname: {system['hostname']}")
     print(f"Default locale: {system['default_locale']}")
     if (system['additional_locales']):
-        print(f"Additional locales: {', '.join(system['additional_locales']))
+        print(f"Additional locales: {', '.join(system['additional_locales'])}")
     print(f"Timezone: {system['timezone']}")
     print(f"Users: root, {config['user']['name']}")
     for manager in ("pacman", "yay"):

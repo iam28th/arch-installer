@@ -51,11 +51,11 @@ def run(iso: str, work: Path) -> None:
     with tarfile.open(work / "installer.tar", "w") as archive:
         for path in [
             "install.sh",
-            "packages.toml",
             *Path("playbooks").glob("*.yaml"),
             *Path("scripts").glob("*.py"),
         ]:
             archive.add(path)
+        archive.add("tests/assets/packages.toml", "packages.toml")
         archive.add(work / "config.toml", "config.toml")
 
     with (work / "disk.raw").open("wb") as disk:

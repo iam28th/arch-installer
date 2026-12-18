@@ -1,10 +1,10 @@
-# installed separately during bootstrap: ansible-core, base, base-devel, git, linux,
-# linux-firmware, grub and efibootmgr (UEFI only)
+# pacstrap installs base, sudo, linux, linux-firmware, grub, efibootmgr and python
 [packages]
 pacman = [
     "alacritty",
     "alsa-utils",
     "arandr",
+    "base-devel",
     "bc",
     "bear",
     "clang",

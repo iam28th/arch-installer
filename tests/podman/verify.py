@@ -22,7 +22,7 @@ def main() -> None:
     home = Path(user.pw_dir)
     as_user = ("runuser", "-u", user.pw_name, "--")
 
-    checked_output("pacman", "-Q", "base", "base-devel", "sudo", "linux", "linux-firmware",
+    checked_output("pacman", "-Q", "base", "sudo", "linux", "linux-firmware",
            "grub", "efibootmgr", "python")
 
     # compare timezone abbreviations and utc offsets in winter and summer
