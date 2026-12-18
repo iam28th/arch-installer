@@ -13,11 +13,15 @@ import tomllib
 REPO = Path(__file__).resolve().parents[1]
 
 
-def install_packages() -> list[str]:
-    """Install official and AUR packages and return the names of failed AUR packages."""
+def read_username() -> str:
+    """Read the regular user's name from the target configuration."""
     config_path = Path(os.environ.get("ARCH_INSTALLER_CONFIG") or REPO / "config.toml")
     with config_path.open("rb") as config_file:
-        username = tomllib.load(config_file)["user"]["name"]
+        return tomllib.load(config_file)["user"]["name"]
+
+
+def install_packages(username: str) -> list[str]:
+    """Install official and AUR packages and return the names of failed AUR packages."""
     with (REPO / "packages.toml").open("rb") as packages_file:
         packages = tomllib.load(packages_file)["packages"]
 
@@ -56,6 +60,35 @@ def install_packages() -> list[str]:
     return failed
 
 
+def configure_ssh_key(username: str) -> None:
+    """Create the user's Ed25519 key pair if absent and print the public key."""
+    ssh_dir = Path(pwd.getpwnam(username).pw_dir) / ".ssh"
+    private_key = ssh_dir / "id_ed25519"
+    public_key = ssh_dir / "id_ed25519.pub"
+    as_user = ["runuser", "-u", username, "--"]
+    subprocess.run([*as_user, "mkdir", "-p", "-m", "0700", "--", str(ssh_dir)], check=True)
+    subprocess.run([*as_user, "chmod", "0700", "--", str(ssh_dir)], check=True)
+    private_exists = os.path.lexists(private_key)
+    public_exists = os.path.lexists(public_key)
+    if private_exists != public_exists:
+        print(f"Incomplete SSH key pair in {ssh_dir}; preserving the existing file", file=sys.stderr)
+        return
+    if not private_exists:
+        subprocess.run(
+            [*as_user, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(private_key)],
+            stdin=subprocess.DEVNULL,
+            check=True,
+        )
+    print(f"SSH public key for {username}:", flush=True)
+    subprocess.run([*as_user, "cat", "--", str(public_key)], check=True)
+
+
+def enable_boot_services() -> None:
+    """Enable networking, name resolution, and time synchronization for the next boot."""
+    services = ["NetworkManager.service", "systemd-resolved.service", "systemd-timesyncd.service"]
+    subprocess.run(["systemctl", "--root=/", "enable", *services], check=True)
+
+
 def main() -> int:
     """Configure accounts, install packages, then enable services and create the SSH key."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -68,13 +101,15 @@ def main() -> int:
     ansible = ["ansible-playbook", "-i", "localhost,"]
     try:
         subprocess.run([*ansible, str(REPO / "playbooks/target.yaml")], check=True)
+        username = read_username()
 
         failed_packages = []
         if args.install_packages:
-            failed_packages = install_packages()
+            failed_packages = install_packages(username)
 
         try:
-            subprocess.run([*ansible, str(REPO / "playbooks/finish_target.yaml")], check=True)
+            configure_ssh_key(username)
+            enable_boot_services()
         finally:
             if failed_packages:
                 print(f"AUR packages that failed to install: {', '.join(failed_packages)}", file=sys.stderr)
