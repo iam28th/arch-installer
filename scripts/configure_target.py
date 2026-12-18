@@ -5,8 +5,10 @@ import argparse
 import os
 from pathlib import Path
 import pwd
+import re
 import subprocess
 import sys
+import tempfile
 import tomllib
 
 
@@ -61,6 +63,48 @@ def configure_system_settings(timezone: str, default_locale: str, hostname: str)
     hostname_file = Path("/etc/hostname")
     hostname_file.write_text(f"{hostname}\n")
     hostname_file.chmod(0o644)
+
+
+def configure_accounts(username: str, root_hash: str, user_hash: str) -> None:
+    """Create or update the regular user and apply both configured password hashes."""
+    # the linux utmp username field holds up to 32 bytes
+    if username == "root" or not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", username):
+        raise ValueError("Invalid regular username in user.name")
+    # sha512crypt uses $6$, a salt of up to 16 characters, and an 86-character checksum
+    for account, password_hash in (("root", root_hash), ("user", user_hash)):
+        if not re.fullmatch(r"\$6\$[./a-zA-Z0-9]{1,16}\$[./a-zA-Z0-9]{86}", password_hash):
+            raise ValueError(f"Invalid format for password hash")
+
+    try:
+        user = pwd.getpwnam(username)
+    except KeyError:
+        subprocess.run(["useradd", "-m", "-s", "/bin/bash", "-G", "wheel", "--", username], check=True)
+    else:
+        subprocess.run(["usermod", "-s", "/bin/bash", "-aG", "wheel", "--", username], check=True)
+        if not Path(user.pw_dir).exists():
+            subprocess.run(
+                ["install", "-d", "-m", "0700", "-o", str(user.pw_uid), "-g", str(user.pw_gid),
+                 "--", user.pw_dir],
+                check=True,
+            )
+
+    subprocess.run(
+        ["chpasswd", "-e"], input=f"root:{root_hash}\n{username}:{user_hash}\n", text=True, check=True,
+    )
+
+
+def configure_sudo(username: str) -> None:
+    """Validate and install the wheel policy and the user's passwordless pacman rule."""
+    destination = Path("/etc/sudoers.d/10-wheel")
+    # the last matching rule determines whether sudo requires a password
+    policy = f"%wheel ALL=(ALL:ALL) PASSWD: ALL\n{username} ALL=(root) NOPASSWD: /usr/bin/pacman\n"
+    with tempfile.TemporaryDirectory(prefix=".10-wheel.", dir=destination.parent) as staging_dir:
+        staged = Path(staging_dir) / destination.name
+        staged.write_text(policy)
+        staged.chmod(0o440)
+        subprocess.run(["visudo", "-cf", str(staged)], check=True)
+        staged.replace(destination)
+    subprocess.run(["visudo", "-c"], check=True)
 
 
 def install_packages(username: str) -> list[str]:
@@ -141,13 +185,13 @@ def main() -> int:
     parser.set_defaults(install_packages=True)
     args = parser.parse_args()
 
-    ansible = ["ansible-playbook", "-i", "localhost,"]
     try:
         config = read_target_config()
         system = config["system"]
         configure_system_settings(system["timezone"], system["default_locale"], system["hostname"])
-        subprocess.run([*ansible, str(REPO / "playbooks/target.yaml")], check=True)
         username = config["user"]["name"]
+        configure_accounts(username, config["root"]["password_hash"], config["user"]["password_hash"])
+        configure_sudo(username)
 
         failed_packages = []
         if args.install_packages:

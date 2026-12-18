@@ -1,4 +1,0 @@
----
-# configure local accounts and sudo access
-- ansible.builtin.import_tasks: users.yaml
-- ansible.builtin.import_tasks: sudo.yaml
