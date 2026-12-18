@@ -65,12 +65,16 @@ def main() -> int:
     parser.set_defaults(install_packages=True)
     args = parser.parse_args()
 
-    playbook = ["ansible-playbook", "-i", "localhost,", str(REPO / "playbooks/target.yaml")]
+    ansible = ["ansible-playbook", "-i", "localhost,"]
     try:
-        subprocess.run([*playbook, "--tags", "system"], check=True)
-        failed = install_packages() if args.install_packages else []
+        subprocess.run([*ansible, str(REPO / "playbooks/target.yaml")], check=True)
+
+        failed_packages = []
+        if args.install_packages:
+            failed_packages = install_packages()
+
         try:
-            subprocess.run([*playbook, "--tags", "finish"], check=True)
+            subprocess.run([*ansible, str(REPO / "playbooks/finish_target.yaml")], check=True)
         finally:
             if failed:
                 print(f"AUR packages that failed to install: {', '.join(failed)}", file=sys.stderr)

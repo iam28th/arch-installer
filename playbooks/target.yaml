@@ -6,38 +6,10 @@
   gather_facts: false
 
   pre_tasks:
-    - name: Read machine settings
-      tags: always
-      ansible.builtin.command:
-        argv:
-          - python3
-          - -c
-          - |
-            import json, sys, tomllib
-
-            with open(sys.argv[1], "rb") as config:
-                print(json.dumps(tomllib.load(config)))
-          # ARCH_INSTALLER_CONFIG specifies the configuration file path
-          # if unset, config.toml in the repository root is used
-          - "{{ lookup('ansible.builtin.env', 'ARCH_INSTALLER_CONFIG', default=playbook_dir ~ '/../config.toml') }}"
-      register: machine_settings
-      changed_when: false
-      check_mode: false
-      no_log: true
+    - ansible.builtin.import_tasks: read_target_config.yaml
 
   vars:
     config: "{{ machine_settings.stdout | ansible.builtin.from_json }}"
 
-  # TODO split roles instead of using tags
   roles:
-    - role: ../roles/system
-      tags: system
-
-  post_tasks:
-    - name: Configure the user's SSH key
-      ansible.builtin.import_tasks: ../roles/system/tasks/ssh_key.yaml
-      tags: finish
-
-    - name: Enable services after their packages are installed
-      ansible.builtin.import_tasks: ../roles/system/tasks/services.yaml
-      tags: finish
+    - ../roles/system

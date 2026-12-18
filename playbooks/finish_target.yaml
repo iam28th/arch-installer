@@ -1,0 +1,19 @@
+---
+# configure the SSH key and enable services after package installation
+- name: Finish configuring the installed Arch Linux system
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  pre_tasks:
+    - ansible.builtin.import_tasks: read_target_config.yaml
+
+  vars:
+    config: "{{ machine_settings.stdout | ansible.builtin.from_json }}"
+
+  tasks:
+    - name: Configure the user's SSH key
+      ansible.builtin.import_tasks: ../roles/system/tasks/ssh_key.yaml
+
+    - name: Enable services after their packages are installed
+      ansible.builtin.import_tasks: ../roles/system/tasks/services.yaml
