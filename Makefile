@@ -14,7 +14,8 @@ install-hooks:
 		done
 
 lint:
-	ansible-playbook -i localhost, --syntax-check playbooks/livecd.yaml
+	# -n for noexec
+	bash -n install.sh
 
 # requires python-pytest
 test:

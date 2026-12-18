@@ -23,7 +23,7 @@ def main() -> None:
     as_user = ("runuser", "-u", user.pw_name, "--")
 
     checked_output("pacman", "-Q", "base", "base-devel", "sudo", "linux", "linux-firmware",
-           "grub", "efibootmgr", "ansible-core", "python")
+           "grub", "efibootmgr", "python")
 
     # compare timezone abbreviations and utc offsets in winter and summer
     for instant in ("2025-01-15T12:00:00Z", "2025-07-15T12:00:00Z"):

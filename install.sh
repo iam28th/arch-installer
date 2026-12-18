@@ -47,18 +47,20 @@ if [[ $EUID != 0 ]]; then
     exit 1
 fi
 
+python3 -m scripts.preview_install
+
 if [[ $mode == --dry-run ]]; then
-    exec python3 -m scripts.preview_install
+    python3 -m scripts.format_disk --dry-run
+    exit 0
 fi
-if ! pacman -Qq ansible >/dev/null 2>&1; then
-    if [[ ! -d /run/archiso ]]; then
-        echo 'This is not an Arch Linux live environment. Boot from the Arch Linux live ISO.' >&2
-        exit 1
-    fi
-    pacman -Sy --needed --noconfirm ansible
+if [[ ! -d /run/archiso ]]; then
+    echo 'This is not an Arch Linux live environment. Boot from the Arch Linux live ISO.' >&2
+    exit 1
 fi
 
-ansible-playbook -i localhost, playbooks/livecd.yaml
+python3 -u -m scripts.format_disk
+
+python3 -u -m scripts.pacstrap_system
 
 # --bootable-system leaves /mnt mounted for inspection before reboot
 if [[ $mode != --full ]]; then
