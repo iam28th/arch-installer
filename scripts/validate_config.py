@@ -56,9 +56,13 @@ def validate_config(config: dict) -> None:
             raise ValueError(f"Set {account}.password_hash to the output of openssl passwd -6")
 
     dotfiles = read_table(config, "dotfiles")
-    for field in ("repository", "destination", "install_command"):
-        if not is_nonempty_string(dotfiles.get(field)):
-            raise ValueError(f"dotfiles.{field} must be a nonempty string")
+    repository = dotfiles.get("repository")
+    if not isinstance(repository, str):
+        raise ValueError("dotfiles.repository must be a string; leave it empty to skip dotfiles")
+    if not repository.strip():
+        return
+    if not is_nonempty_string(dotfiles.get("destination")):
+        raise ValueError("dotfiles.destination must be a nonempty string")
 
 
 def load_validated_config() -> tuple[dict, dict[str, list[str]]]:

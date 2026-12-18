@@ -19,6 +19,6 @@ password_hash = '$6$3QnT7lLkLVISmaQR$JxVHsFCupbelUlXVsBKWTMlWOgeIqnEdbmuDnve3S37
 password_hash = '$6$testroot$bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 
 [dotfiles]
-repository = "https://example.invalid/dotfiles.git"
+repository = ""
 destination = "~/dotfiles"
 install_command = "true"

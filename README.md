@@ -8,23 +8,23 @@
 # connnect to the internet, then install git:
 pacman -Sy git
 
-# increase space at / (the installer needs ansible that is missing from livecd image)
-mount -o remount,size=4G /run/archiso/cowspace
-
 # clonse this repo
 git clone https://github.com/iam28th/arch-installer
 cd arch-installer
 
-# optionally modify packages.toml to change what's installed
-#
+
 # copy config.example.config to config.toml,
+
 # modify options & replace CHANGEME with actual values:
 # selected disk, partition sizes, password hashes...
 cp config.example.toml config.toml
+vim config.toml
+
+# (optionally) modify packages.toml to change what's installed
+vim packages.toml
 
 # run
-
-./instal.sh --full
+./install.sh --full
 reboot
 
 # should boot as a configured user into a new system

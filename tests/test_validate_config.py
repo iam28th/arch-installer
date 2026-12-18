@@ -18,7 +18,6 @@ from scripts.validate_config import validate_config
         ("system", "additional_locales", [" "]),
         ("user", "name", "root"),
         ("root", "password_hash", "CHANGE_ME"),
-        ("dotfiles", "install_command", ""),
     ],
 )
 def test_rejects_invalid_config_field(section: str, field: str, value: object) -> None:

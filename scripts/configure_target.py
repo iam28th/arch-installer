@@ -176,8 +176,27 @@ def enable_boot_services() -> None:
     subprocess.run(["systemctl", "--root=/", "enable", *services], check=True)
 
 
+def install_dotfiles(username: str, settings: dict) -> None:
+    """Clone the configured checkout and run its install command as the regular user."""
+    repository = settings.get("repository", "").strip()
+    if not repository:
+        return
+
+    home = Path(pwd.getpwnam(username).pw_dir)
+    configured_path = settings["destination"]
+    destination = home / configured_path.removeprefix("~/")
+    as_user = ["runuser", "-u", username, "--"]
+    subprocess.run(
+        [*as_user, "git", "clone", "--no-recurse-submodules", "--", repository, str(destination)],
+        cwd=home,
+        check=True,
+    )
+
+    subprocess.run([*as_user, "bash", "-c", settings["install_command"]], cwd=destination, check=True)
+
+
 def main() -> int:
-    """Configure accounts, install packages, then enable services and create the SSH key."""
+    """Configure the system, install packages, and apply optional dotfiles."""
     parser = argparse.ArgumentParser(description=__doc__)
     package_mode = parser.add_mutually_exclusive_group()
     package_mode.add_argument("--install-packages", dest="install_packages", action="store_true")
@@ -202,6 +221,7 @@ def main() -> int:
         try:
             configure_ssh_key(username)
             enable_boot_services()
+            install_dotfiles(username, config.get("dotfiles", {}))
         finally:
             if failed_packages:
                 print(f"AUR packages that failed to install: {', '.join(failed_packages)}", file=sys.stderr)
