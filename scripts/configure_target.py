@@ -13,11 +13,54 @@ import tomllib
 REPO = Path(__file__).resolve().parents[1]
 
 
-def read_username() -> str:
-    """Read the regular user's name from the target configuration."""
+def read_target_config() -> dict:
+    """Read the TOML configuration selected for the installed system."""
     config_path = Path(os.environ.get("ARCH_INSTALLER_CONFIG") or REPO / "config.toml")
     with config_path.open("rb") as config_file:
-        return tomllib.load(config_file)["user"]["name"]
+        return tomllib.load(config_file)
+
+
+def configure_locale(default_locale: str) -> None:
+    """Generate and select the default locale, preserving other locale settings."""
+    locale_gen = Path("/etc/locale.gen")
+    original = locale_gen.read_text()
+    # remove the comment marker while preserving the character map supplied by arch
+    commented_locale = (f"#{default_locale} ", f"#{default_locale}\t")
+    enabled = "".join(
+        line[1:] if line.startswith(commented_locale) else line
+        for line in original.splitlines(keepends=True)
+    )
+    if enabled != original:
+        locale_gen.write_text(enabled)
+
+    # verify availability because locale-gen can succeed even if localedef fails
+    probe = [sys.executable, "-c", "import locale, sys; locale.setlocale(locale.LC_ALL, sys.argv[1])",
+             default_locale]
+    if enabled != original or subprocess.run(probe, capture_output=True).returncode:
+        subprocess.run(["locale-gen"], check=True)
+        if subprocess.run(probe, capture_output=True).returncode:
+            raise ValueError(f"Default locale is unavailable: {default_locale}")
+
+    locale_conf = Path("/etc/locale.conf")
+    lines = locale_conf.read_text().splitlines() if locale_conf.exists() else []
+    settings = [line for line in lines if not line.startswith("LANG=")]
+    settings.append(f"LANG={default_locale}")
+    locale_conf.write_text("\n".join(settings) + "\n")
+    locale_conf.chmod(0o644)
+
+
+def configure_system_settings(timezone: str, default_locale: str, hostname: str) -> None:
+    """Set the timezone, default locale, and static hostname inside the target."""
+    zoneinfo = Path("/usr/share/zoneinfo")
+    zone = zoneinfo / timezone
+    if not zone.resolve().is_relative_to(zoneinfo) or not zone.is_file():
+        raise ValueError(f"Unknown timezone: {timezone}")
+    subprocess.run(["ln", "-sfnT", "--", str(zone), "/etc/localtime"], check=True)
+    configure_locale(default_locale)
+
+    hostname_file = Path("/etc/hostname")
+    hostname_file.write_text(f"{hostname}\n")
+    hostname_file.chmod(0o644)
 
 
 def install_packages(username: str) -> list[str]:
@@ -100,8 +143,11 @@ def main() -> int:
 
     ansible = ["ansible-playbook", "-i", "localhost,"]
     try:
+        config = read_target_config()
+        system = config["system"]
+        configure_system_settings(system["timezone"], system["default_locale"], system["hostname"])
         subprocess.run([*ansible, str(REPO / "playbooks/target.yaml")], check=True)
-        username = read_username()
+        username = config["user"]["name"]
 
         failed_packages = []
         if args.install_packages:
@@ -115,6 +161,9 @@ def main() -> int:
                 print(f"AUR packages that failed to install: {', '.join(failed_packages)}", file=sys.stderr)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
     return 0
 
 

@@ -1,7 +1,0 @@
----
-# set the static hostname for the next boot
-- name: Configure the system hostname
-  ansible.builtin.copy:
-    dest: /etc/hostname
-    content: "{{ config.system.hostname }}\n"
-    mode: "0644"

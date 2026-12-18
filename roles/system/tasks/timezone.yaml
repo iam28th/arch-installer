@@ -1,7 +1,0 @@
----
-# set the target system's timezone without requiring a running systemd instance
-- name: Set the system timezone
-  ansible.builtin.file:
-    src: "/usr/share/zoneinfo/{{ config.system.timezone }}"
-    dest: /etc/localtime
-    state: link

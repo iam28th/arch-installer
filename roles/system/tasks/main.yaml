@@ -1,7 +1,4 @@
 ---
-# configure system settings and local accounts
-- ansible.builtin.import_tasks: timezone.yaml
-- ansible.builtin.import_tasks: locale.yaml
-- ansible.builtin.import_tasks: hostname.yaml
+# configure local accounts and sudo access
 - ansible.builtin.import_tasks: users.yaml
 - ansible.builtin.import_tasks: sudo.yaml
