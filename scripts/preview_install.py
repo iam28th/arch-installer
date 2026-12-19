@@ -2,12 +2,13 @@
 
 import sys
 
-from scripts.validate_config import load_validated_config
+from scripts.validate_config import load_validated_config, verify_official_packages
 
 
 def main() -> None:
     """Print the settings and packages selected for installation."""
     config, packages = load_validated_config()
+    verify_official_packages(packages["pacman"])
     system = config["system"]
     print(f"Hostname: {system['hostname']}")
     print(f"Default locale: {system['default_locale']}")

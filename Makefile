@@ -22,11 +22,14 @@ test:
 	python3 -m pytest -q tests
 
 # requires qemu-system-x86_64, edk2-ovmf and python-pexpect
-# saves the bootable disk as tests/qemu/arch.raw
+# if all tests succeed, saves the bootable disk as tests/qemu/arch.raw
 .PHONY: test-qemu
 test-qemu: export ISO ?= $(lastword $(wildcard iso/archlinux-????.??.??-x86_64.iso))
+test-qemu: export PYTHONPATH := tests/qemu
 test-qemu:
-	@set -o pipefail; python3 -u tests/qemu/qemu_install.py 2>&1 | tee lastTestQemu.log
+	@: > lastTestQemu.log
+	@set -o pipefail; python3 -u -m missing_package.qemu_install 2>&1 | tee -a lastTestQemu.log
+	@set -o pipefail; python3 -u -m boot.qemu_install 2>&1 | tee -a lastTestQemu.log
 
 .PHONY: podman-import-image podman-raw test-podman
 podman-import-image podman-raw test-podman: export ARCH_IMAGE := localhost/arch-ansible:latest

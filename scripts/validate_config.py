@@ -2,7 +2,9 @@
 
 from pathlib import Path
 import re
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import tomllib
 
 
@@ -75,6 +77,36 @@ def load_validated_config() -> tuple[dict, dict[str, list[str]]]:
         if not isinstance(names, list) or not all(map(is_nonempty_string, names)):
             raise ValueError(f"packages.{manager} must be a list of nonempty strings")
     return config, packages
+
+
+def verify_official_packages(names: list[str]) -> None:
+    """Check package and group names against fresh pacman repository metadata."""
+    if not names:
+        return
+
+    # refresh repository metadata without changing the live system's package database
+    with TemporaryDirectory(prefix="arch-package-check-", dir="/run") as db_path:
+        # let pacman's unprivileged download user reach the sync subdirectory
+        Path(db_path).chmod(0o755)
+        pacman = ["pacman", "--dbpath", db_path, "--logfile", "/dev/null"]
+        try:
+            # sync packages; downloads master package database for each repository,
+            # i.e. these files: /var/lib/pacman/sync/{core,extra}.db
+            subprocess.run([*pacman, "-Sy"], check=True)
+
+            # list packages (-l) and groups (-g) in these databases
+            packages = subprocess.check_output([*pacman, "-Sl"], text=True)
+            groups = subprocess.check_output([*pacman, "-Sg"], text=True)
+        except subprocess.CalledProcessError as error:
+            raise ValueError("Could not read pacman repository metadata to verify official packages") from error
+
+    available = set(groups.splitlines())
+    for line in packages.splitlines():
+        _, name, *_ = line.split()
+        available.add(name)
+    missing = sorted(set(names) - available)
+    if missing:
+        raise ValueError(f"Not found in pacman repositories: {', '.join(missing)}")
 
 
 if __name__ == "__main__":

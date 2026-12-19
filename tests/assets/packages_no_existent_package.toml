@@ -1,0 +1,3 @@
+[packages]
+pacman = ["iam28th-this-package-surely-doesnt-exist"]
+yay = []

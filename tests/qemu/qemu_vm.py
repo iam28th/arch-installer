@@ -1,16 +1,18 @@
-# verify that a dry run leaves the virtual nvme disk blank in a uefi guest
-# check the layout and base packages, then boot the installed disk without the iso
+# boot an arch live guest with a disposable disk and a scenario startup script
 
-import os
 import sys
 import tarfile
-import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from time import monotonic
 
 import pexpect
+
+from scripts.validators import PositiveInt, validate_call
+
+
+TARGET_DISK = "/dev/nvme0n1"
 
 
 @contextmanager
@@ -34,16 +36,13 @@ def boot_vm(args: list[str]) -> Iterator[pexpect.spawn]:
                 vm.expect(pexpect.EOF, timeout=30)
 
 
-def run(iso: str, work: Path) -> None:
-    """install arch in a disposable uefi vm and boot the resulting disk
-
-    :param iso: path to the arch linux installation image
-    :param work: temporary host directory for the config, installer archive and disk images
-    """
-    # todo: cover bios with a sata disk
-    device = "/dev/nvme0n1"
+@validate_call
+def run_live_guest(
+    iso: str, work: Path, guest_script: Path, package_list: Path, guest_timeout: PositiveInt,
+) -> tuple[list[str], str, str]:
+    """Return the disk boot arguments, guest script exit status, and guest output."""
     config = Path("config.example.toml").read_text()
-    config = config.replace("/dev/CHANGE_ME", device)
+    config = config.replace("/dev/CHANGE_ME", TARGET_DISK)
     config = config.replace("CHANGE_ME", "$6$test$" + "a" * 86) # passowrd hash
     (work / "config.toml").write_text(config)
 
@@ -51,17 +50,16 @@ def run(iso: str, work: Path) -> None:
     with tarfile.open(work / "installer.tar", "w") as archive:
         for path in [
             "install.sh",
-            *Path("playbooks").glob("*.yaml"),
             *Path("scripts").glob("*.py"),
         ]:
             archive.add(path)
-        archive.add("tests/assets/packages.toml", "packages.toml")
+        archive.add(package_list, "packages.toml")
         archive.add(work / "config.toml", "config.toml")
 
     with (work / "disk.raw").open("wb") as disk:
         disk.truncate(32 * 1024**3)
     with (work / "livecd-script.raw").open("wb") as script:
-        script.write(Path("tests/qemu/guest.sh").read_bytes())
+        script.write(guest_script.read_bytes())
         script.truncate(1024**2)
 
     args = [
@@ -107,40 +105,11 @@ def run(iso: str, work: Path) -> None:
         remaining = max(0, 240 - (monotonic() - start))
         vm.expect_exact("GUEST_READY", timeout=remaining)
         print(f"Guest ready after {monotonic() - start:.1f}s", flush=True)
-        # allow extra time for kernel and firmware downloads on slow mirrors
-        install_timeout = 15 * 60
         # wait for the full line so a trailing carriage return cannot let the prompt overwrite it
-        vm.expect(r"INSTALL_EXIT=(\d+)\r*\n", timeout=install_timeout)
+        vm.expect(r"INSTALL_EXIT=(\d+)\r*\n", timeout=guest_timeout)
         status = vm.match.group(1)
         output = vm.before
         # guest.sh requests poweroff after reporting the installer status
         vm.expect(pexpect.EOF, timeout=60)
         vm.wait()
-        if status != "0":
-            sys.exit("Installer failed")
-        expected = [
-            f"{device} (32768 MiB)",
-            "Proposed GPT layout for UEFI",
-            "1. /boot/efi (FAT32) - 1024 MiB",
-            "2. / (ext4) - 31742 MiB",
-        ]
-        for line in expected:
-            if line not in output:
-                sys.exit(f"Missing installer output: {line}")
-
-    print("Booting the installed disk without the ISO")
-    os.environ["TMPDIR"] = str(work.resolve())
-    # note: only args, no 'live_media'; use -snapshot to avoid modifying the disk during with boot
-    with boot_vm(args + ["-snapshot"]) as vm:
-        vm.logfile_read = sys.stdout
-        vm.expect_exact("login:", timeout=120)
-        print("\nInstalled system reached the login prompt")
-
-    (work / "disk.raw").replace("tests/qemu/arch.raw")
-
-
-if __name__ == "__main__":
-    if not Path(os.environ.get("ISO", "")).is_file():
-        sys.exit("Set ISO to an Arch Linux installation image")
-    with tempfile.TemporaryDirectory(dir="tests/qemu") as directory:
-        run(os.environ["ISO"], Path(directory))
+    return args, status, output
