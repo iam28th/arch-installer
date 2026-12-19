@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure the target system and run package commands directly on the console."""
+"""Target system configuration; runs in arch-chroot during installation, or in a container during podman tests"""
 
 import argparse
 import os
@@ -108,18 +108,30 @@ def configure_sudo(username: str) -> None:
 
 
 def install_packages(username: str) -> list[str]:
-    """Install official and AUR packages and return the names of failed AUR packages."""
+    """Install pacman, AUR, and pipx packages and return failed AUR package names."""
     with (REPO / "packages.toml").open("rb") as packages_file:
         packages = tomllib.load(packages_file)["packages"]
 
-    official = list(dict.fromkeys(["git", "openssh", *packages["pacman"]]))
+    pipx_packages = packages.get("pipx", [])
+    official = ["git", "openssh", *packages["pacman"]]
+    if pipx_packages:
+        official.append("python-pipx")
+    official = list(dict.fromkeys(official))
     subprocess.run(["pacman", "-S", "--needed", "--noconfirm", "--", *official], check=True)
-
-    if not packages["yay"]:
-        return []
 
     home = Path(pwd.getpwnam(username).pw_dir)
     as_user = ["runuser", "-u", username, "--"]
+    failed = install_aur_packages(packages["yay"], as_user, home)
+    for package in pipx_packages:
+        subprocess.run([*as_user, "pipx", "install", "--", package], cwd=home, check=True)
+    return failed
+
+
+def install_aur_packages(packages: list[str], as_user: list[str], home: Path) -> list[str]:
+    """Build yay if needed and return the names of any AUR packages that fail to install."""
+    if not packages:
+        return []
+
     if not Path("/usr/bin/yay").exists():
         build_dir = home / ".cache/yay/yay"
         if not (build_dir / ".git").is_dir():
@@ -135,7 +147,7 @@ def install_packages(username: str) -> list[str]:
         )
 
     failed = []
-    for package in packages["yay"]:
+    for package in packages:
         print(f"Installing AUR package {package}", flush=True)
         result = subprocess.run(
             [*as_user, "yay", "-S", "--aur", "--needed", "--noconfirm", "--", package],

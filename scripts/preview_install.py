@@ -16,8 +16,10 @@ def main() -> None:
         print(f"Additional locales: {', '.join(system['additional_locales'])}")
     print(f"Timezone: {system['timezone']}")
     print(f"Users: root, {config['user']['name']}")
-    for manager in ("pacman", "yay"):
-        print(f"{manager} packages: {', '.join(packages[manager]) or '(none)'}")
+    for manager in ("pacman", "yay", "pipx"):
+        names = packages.get(manager)
+        if names:
+            print(f"{manager} packages: {', '.join(names)}")
 
 
 if __name__ == "__main__":

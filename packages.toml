@@ -57,3 +57,7 @@ yay = [
     "rxvt-unicode-truecolor-wide-glyphs",
     "warpd",
 ]
+
+pipx = [
+    "yt-dlp",
+]

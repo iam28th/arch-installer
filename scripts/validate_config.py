@@ -72,7 +72,9 @@ def load_validated_config() -> tuple[dict, dict[str, list[str]]]:
     config = tomllib.loads(Path("config.toml").read_text())
     validate_config(config)
     packages = read_table(tomllib.loads(Path("packages.toml").read_text()), "packages")
-    for manager in ("pacman", "yay"):
+    for manager in ("pacman", "yay", "pipx"):
+        if manager == "pipx" and manager not in packages:
+            continue
         names = packages.get(manager)
         if not isinstance(names, list) or not all(map(is_nonempty_string, names)):
             raise ValueError(f"packages.{manager} must be a list of nonempty strings")
