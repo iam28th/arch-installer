@@ -30,6 +30,8 @@ reboot
 # should boot as a configured user into a new system
 ```
 
+This installer has been tested on a few devices of mine; see [Devices.md](Devices.md) for exact list.
+
 ## Limitations/TODOs
 - no bios (only uefi)
 - no swap partition
