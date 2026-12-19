@@ -10,6 +10,7 @@ pacman = [
     "clang",
     "cmake",
     "cmus",
+    "conky",
     "ctags",
     "dex",
     "dmenu",
